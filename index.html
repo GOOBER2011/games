@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Game Portal</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    /* Custom dark scrollbar */
+    ::-webkit-scrollbar { width: 6px; }
+    ::-webkit-scrollbar-track { background: #141419; }
+    ::-webkit-scrollbar-thumb { background: #2d2d39; border-radius: 3px; }
+    ::-webkit-scrollbar-thumb:hover { background: #434354; }
+  </style>
+</head>
+<body class="bg-[#16161d] text-gray-200 font-sans h-screen flex overflow-hidden select-none">
+
+  <!-- Left Navigation Sidebar -->
+  <aside class="w-56 bg-[#111116] border-r border-gray-800/80 flex flex-col justify-between p-4 shrink-0">
+    <div>
+      <div class="flex items-center gap-3 px-2 mb-8">
+        <div class="w-8 h-8 rounded-lg bg-purple-600 flex items-center justify-center font-bold text-white shadow-lg shadow-purple-600/30">
+          G
+        </div>
+        <span class="font-bold text-lg tracking-wide text-white">ARCADE HUB</span>
+      </div>
+
+      <nav class="space-y-1 text-sm font-medium">
+        <button onclick="filterCategory('All')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg bg-[#23232f] text-white transition">
+          <span>Games</span>
+          <span id="total-count" class="text-xs bg-gray-700/70 px-2 py-0.5 rounded-full text-gray-300">0</span>
+        </button>
+        <button onclick="filterCategory('HTML5')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-gray-400 hover:bg-[#1c1c24] hover:text-gray-200 transition">
+          <span>HTML5</span>
+        </button>
+        <button onclick="filterCategory('Emulator')" class="nav-btn w-full flex items-center justify-between px-3 py-2.5 rounded-lg text-gray-400 hover:bg-[#1c1c24] hover:text-gray-200 transition">
+          <span>Emulators</span>
+        </button>
+      </nav>
+    </div>
+
+    <div class="text-xs text-gray-500 px-2">
+      <p>Press <kbd class="bg-gray-800 text-gray-300 px-1.5 py-0.5 rounded border border-gray-700">/</kbd> to search</p>
+    </div>
+  </aside>
+
+  <!-- Main Content Area -->
+  <div class="flex-1 flex flex-col min-w-0">
+    
+    <!-- Top Search Bar -->
+    <header class="h-16 border-b border-gray-800/80 bg-[#14141a] px-6 flex items-center justify-between shrink-0">
+      <div class="relative w-full max-w-md">
+        <input 
+          id="search-input"
+          type="text" 
+          placeholder="Search games..." 
+          class="w-full bg-[#1e1e26] text-sm text-white placeholder-gray-500 pl-9 pr-4 py-2 rounded-lg border border-gray-700/70 focus:outline-none focus:border-purple-500 transition"
+        />
+        <svg class="w-4 h-4 text-gray-500 absolute left-3 top-2.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"/>
+        </svg>
+      </div>
+    </header>
+
+    <!-- Split View: Game List + Details Pane -->
+    <div class="flex-1 flex overflow-hidden">
+      
+      <!-- Middle Game List -->
+      <div class="w-80 md:w-96 border-r border-gray-800/80 overflow-y-auto p-3 space-y-1.5" id="game-list">
+        <!-- Game items render here via JS -->
+      </div>
+
+      <!-- Right Game Details Pane -->
+      <main class="flex-1 overflow-y-auto p-8 bg-[#181820]" id="game-details">
+        <!-- Selected game details render here via JS -->
+      </main>
+
+    </div>
+  </div>
+
+  <!-- Fullscreen Game Player Overlay -->
+  <div id="player-modal" class="fixed inset-0 bg-black z-50 hidden flex-col">
+    <div class="h-12 bg-[#111116] border-b border-gray-800 px-4 flex items-center justify-between">
+      <span id="player-title" class="font-semibold text-sm text-white">Playing Game</span>
+      <div class="flex items-center gap-3">
+        <button onclick="toggleFullscreen()" class="text-xs bg-gray-800 hover:bg-gray-700 text-gray-200 px-3 py-1.5 rounded transition">
+          Fullscreen
+        </button>
+        <button onclick="closeGame()" class="text-xs bg-red-600/80 hover:bg-red-600 text-white px-3 py-1.5 rounded transition">
+          Close
+        </button>
+      </div>
+    </div>
+    <iframe id="game-frame" src="" class="w-full flex-1 border-0 bg-black" allowfullscreen></iframe>
+  </div>
+
+  <script>
+    // ==========================================
+    // 1. ADD YOUR GAMES HERE
+    // ==========================================
+    const games = [
+      {
+        id: "hextris",
+        title: "Hextris",
+        developer: "Logan Engstrom",
+        platform: "HTML5",
+        source: "GitHub Pages",
+        tags: ["Puzzle", "Arcade", "2D"],
+        thumbnail: "https://images.unsplash.com/photo-1550745165-9bc0b252726f?auto=format&fit=crop&w=300&q=80",
+        description: "Fast-paced puzzle game inspired by Tetris. Rotate the hexagon to match three or more blocks of the same color.",
+        url: "https://hextris.io/"
+      },
+      {
+        id: "2048",
+        title: "2048",
+        developer: "Gabriele Cirulli",
+        platform: "HTML5",
+        source: "Official Mirror",
+        tags: ["Puzzle", "Math", "Classic"],
+        thumbnail: "https://images.unsplash.com/photo-1614294148960-9aa740632a87?auto=format&fit=crop&w=300&q=80",
+        description: "Slide numbered tiles on a grid to combine them and create a tile with the number 2048.",
+        url: "https://play2048.co/"
+      },
+      {
+        id: "pacman",
+        title: "JS Pac-Man",
+        developer: "Open Source",
+        platform: "Emulator",
+        source: "Web Archive",
+        tags: ["Retro", "Arcade", "Classic"],
+        thumbnail: "https://images.unsplash.com/photo-1579373903781-fd5c0c30c4cd?auto=format&fit=crop&w=300&q=80",
+        description: "Classic arcade maze chase recreated in HTML5 and JavaScript.",
+        url: "https://masonicgit.github.io/pacman/"
+      }
+    ];
+
+    // ==========================================
+    // 2. APP LOGIC (No need to edit below)
+    // ==========================================
+    let currentCategory = "All";
+    let selectedGame = games[0];
+
+    const listEl = document.getElementById("game-list");
+    const detailsEl = document.getElementById("game-details");
+    const searchInput = document.getElementById("search-input");
+    const totalCountEl = document.getElementById("total-count");
+
+    function renderList() {
+      const query = searchInput.value.toLowerCase();
+      const filtered = games.filter(g => {
+        const matchesCat = currentCategory === "All" || g.platform === currentCategory;
+        const matchesSearch = g.title.toLowerCase().includes(query) || g.tags.some(t => t.toLowerCase().includes(query));
+        return matchesCat && matchesSearch;
+      });
+
+      totalCountEl.textContent = games.length;
+      listEl.innerHTML = "";
+
+      if (filtered.length === 0) {
+        listEl.innerHTML = `<p class="text-sm text-gray-500 p-4 text-center">No games found.</p>`;
+        return;
+      }
+
+      filtered.forEach(game => {
+        const isSelected = selectedGame && selectedGame.id === game.id;
+        const item = document.createElement("div");
+        item.className = `flex items-center justify-between p-2.5 rounded-lg cursor-pointer transition ${
+          isSelected ? "bg-[#2a2a38] ring-1 ring-purple-500/50" : "hover:bg-[#1f1f29]"
+        }`;
+        item.onclick = () => {
+          selectedGame = game;
+          renderList();
+          renderDetails();
+        };
+
+        item.innerHTML = `
+          <div class="flex items-center gap-3 min-w-0">
+            <img src="${game.thumbnail}" alt="${game.title}" class="w-11 h-11 rounded object-cover bg-gray-800 shrink-0" />
+            <div class="truncate">
+              <div class="text-sm font-medium text-white truncate">${game.title}</div>
+              <div class="text-xs text-gray-400">${game.platform}</div>
+            </div>
+          </div>
+          <span class="text-[11px] text-gray-500 shrink-0 ml-2">${game.source}</span>
+        `;
+        listEl.appendChild(item);
+      });
+    }
+
+    function renderDetails() {
+      if (!selectedGame) return;
+      const tagsHtml = selectedGame.tags
+        .map(tag => `<span class="text-xs bg-[#242432] text-gray-300 px-2.5 py-1 rounded border border-gray-700/60">${tag}</span>`)
+        .join("");
+
+      detailsEl.innerHTML = `
+        <div class="max-w-2xl">
+          <div class="flex flex-col sm:flex-row gap-6 items-start mb-6">
+            <img src="${selectedGame.thumbnail}" alt="${selectedGame.title}" class="w-36 h-36 rounded-xl object-cover shadow-lg bg-gray-800 border border-gray-700/50" />
+            <div>
+              <h1 class="text-2xl font-bold text-white mb-1">${selectedGame.title}</h1>
+              <p class="text-sm text-gray-400 mb-3">${selectedGame.developer}</p>
+              <div class="flex flex-wrap gap-2">${tagsHtml}</div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-4 pb-6 border-b border-gray-800">
+            <button onclick="launchGame('${selectedGame.url}', '${selectedGame.title}')" class="bg-purple-400 hover:bg-purple-300 text-gray-950 font-semibold px-6 py-2.5 rounded-lg flex items-center gap-2 transition shadow-lg shadow-purple-500/20">
+              <span>▶</span> Play
+            </button>
+            <span class="text-xs text-gray-400">From <strong class="text-gray-200">${selectedGame.source}</strong></span>
+          </div>
+
+          <div class="mt-6 space-y-4">
+            <h2 class="text-sm font-semibold uppercase tracking-wider text-gray-400">About</h2>
+            <p class="text-sm text-gray-300 leading-relaxed">${selectedGame.description}</p>
+            
+            <div class="grid grid-cols-2 gap-4 pt-4 max-w-xs text-xs">
+              <div class="text-gray-500">Platform</div>
+              <div class="text-gray-200 text-right font-medium">${selectedGame.platform}</div>
+              <div class="text-gray-500">Host Source</div>
+              <div class="text-gray-200 text-right font-medium">${selectedGame.source}</div>
+            </div>
+          </div>
+        </div>
+      `;
+    }
+
+    function filterCategory(cat) {
+      currentCategory = cat;
+      renderList();
+    }
+
+    function launchGame(url, title) {
+      document.getElementById("player-title").textContent = title;
+      document.getElementById("game-frame").src = url;
+      document.getElementById("player-modal").classList.remove("hidden");
+      document.getElementById("player-modal").classList.add("flex");
+    }
+
+    function closeGame() {
+      document.getElementById("game-frame").src = "";
+      document.getElementById("player-modal").classList.add("hidden");
+      document.getElementById("player-modal").classList.remove("flex");
+    }
+
+    function toggleFullscreen() {
+      const iframe = document.getElementById("game-frame");
+      if (iframe.requestFullscreen) iframe.requestFullscreen();
+    }
+
+    // Search & "/" shortcut
+    searchInput.addEventListener("input", renderList);
+    document.addEventListener("keydown", (e) => {
+      if (e.key === "/" && document.activeElement !== searchInput) {
+        e.preventDefault();
+        searchInput.focus();
+      }
+    });
+
+    // Initial render
+    renderList();
+    renderDetails();
+  </script>
+</body>
+</html>
